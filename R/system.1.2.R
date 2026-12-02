@@ -30,7 +30,8 @@ if (is.null(iucn.token)){
   else {
     if (mix.systems)
      {
-      tmp<-system.2.road1.2.3.4.5 %>% mutate(method="system2") %>% filter(roadall==1) %>% mutate(category=NA,freshwater_system=NA,area.req=NA,ass=NA,source_code=NA,Sensitivity_indicator=NA,Indicator_source=NA) %>%
+      tmp<-system.2.road1.2.3.4.5 %>% mutate(method="system2") %>% filter(roadall==1) %>%
+        mutate(category=NA,freshwater_system=NA,area.req=NA,ass=NA,source_code=NA,Sensitivity_indicator=NA,Indicator_source=NA) %>%
         st_drop_geometry()
 
       if (length(system.1.road.5.6$id_no)>0)

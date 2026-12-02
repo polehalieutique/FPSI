@@ -2,7 +2,7 @@
 #' @param scientific_name taxonomic name of the product
 #' @param area catches area mentionned for the product
 #' @examples
-#' pre.score.2<-system.2(sci_name='MOLVA MOLVA',area='27.1')system.2(sci_name='SARDINA PILCHARDUS',area='27.7')
+#' pre.score.2<-system.2(sci_name='GADUS MORHUA',area='27.5.B.1')system.2(sci_name='SARDINA PILCHARDUS',area='27.7')
 #' @export
 #'
 system.2 <- function(sci_name=NULL,area=NULL,stockdef=NULL,limits=NULL,fishdata=NULL,nbyear_average=6,fmsy_upper=FALSE) {
@@ -51,25 +51,26 @@ system2.dta<- stockdef %>%
       dplyr::mutate(f_fmsy=case_when(is.na(FishingPressureDescription) | FishingPressureDescription=='F' ~meanf/fmsy,
                               FishingPressureDescription %in% c('HRrel','Frel','Harvest rate')~ FishingPressure),
                     msybtrigger_or_prox=case_when(!is.na(msybtrigger)~ msybtrigger,is.na(msybtrigger) & !is.na(bpa)~bpa),  b_bmsy=ssb/msybtrigger_or_prox,
-                    catch.advice=catches/catches_advice,
+                    b_blim=ssb/blim,catch.advice=catches/catches_advice,
              FishingPressureDescription=case_when(!is.na(FishingPressureDescription)~FishingPressureDescription,
                                                                                            TRUE ~ 'F'))  %>%
             dplyr::group_by(fishstock,FishingPressureDescription) %>%
-      dplyr::summarize(mean.f_fmsy=mean(f_fmsy,na.rm=TRUE),mean.b_bmsy=mean(b_bmsy,na.rm=TRUE),
-                                                                                       mean.catch.advice=mean(catch.advice,na.rm=TRUE),road.1=mean.b_bmsy<0.8,
+      dplyr::summarize(mean.f_fmsy=mean(f_fmsy,na.rm=TRUE),mean.b_bmsy=mean(b_bmsy,na.rm=TRUE),mean.b_blim=mean(b_blim,na.rm=TRUE),
+                                                                                       mean.catch.advice=mean(catch.advice,na.rm=TRUE),
+                       road.1=mean.b_bmsy<0.8 |b_blim<1,
               road.2=mean.b_bmsy>=0.8 && !is.na(mean.f_fmsy),
               road.3=mean.b_bmsy>=0.8 && is.na(mean.f_fmsy),
               road.4=is.na(mean.b_bmsy) && !is.na(mean.f_fmsy) ,
               road.5=is.na(mean.b_bmsy) && is.na(mean.f_fmsy) && !is.na(mean.catch.advice),valid_name=toupper(sci_name) ,
               nb.eval=n(),eval.year=mean(evaluationyear,na.rm=TRUE),
-              f_fmsy=paste(f_fmsy,collapse='/'),b_bmsy=paste(b_bmsy,collapse='/'))) %>%
+              f_fmsy=paste(f_fmsy,collapse='/'),b_bmsy=paste(b_bmsy,collapse='/'),b_blim=paste(b_blim,collapse='/'))) %>%
     dplyr::mutate(roadall=as.numeric(coalesce(road.1,0))+as.numeric(coalesce(road.2,0))+as.numeric(coalesce(road.3,0))+as.numeric(coalesce(road.4,0))+as.numeric(coalesce(road.5,0)))
   #filter(roadall!=0)
 
 if (!is.null(sci_name)) {
 
   system2.dta %>% dplyr::filter(scientific_name==toupper(sci_name) & (grepl(paste('.',area,'.',sep=''),paste(sub_division_fao,' ',sep=''),fixed=TRUE)
-| grepl(paste(area,' ',sep=''),paste(sub_division_fao,' ',sep=''),fixed=TRUE)))->results
+| grepl(paste(area,' ',sep=''),paste(sub_division_fao,' ',sep=''),fixed=TRUE))) %>% distinct()->results
   }
   else(results<-system2.dta )
 
